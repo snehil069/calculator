@@ -1778,13 +1778,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const hintEl = document.getElementById('lockdownHint');
   let memoryUnlocked = false;
 
-  function isPasswordValid(input) {
-    if (!input) return false;
-    const lower = input.trim().toLowerCase();
-    const clean = lower.replace(/[^a-z]/g, '');
-    return clean === 'matpadhbsdk' || clean === 'padhlebsdk';
-  }
-
   function updateLockStatus() {
     if (memoryUnlocked) {
       document.documentElement.classList.remove('lockdown-active');
@@ -1801,12 +1794,12 @@ document.addEventListener('DOMContentLoaded', () => {
         pillEl.innerHTML = '<span class="lockdown-pill-dot" style="background:#f59e0b; box-shadow:0 0 10px #f59e0b;"></span><span>Time ended</span>';
       }
       if (hintEl) {
-        hintEl.textContent = 'Tap on image 5 times and type the heading of card';
+        hintEl.textContent = 'Tap on image 7 times to unlock';
         hintEl.style.color = '#f1f5f9';
-        hintEl.style.fontSize = '13px';
+        hintEl.style.fontSize = '14px';
         hintEl.style.fontWeight = '500';
       }
-      return false; // Keep locked until unlocked with password
+      return false; // Keep locked until unlocked by 7 taps
     }
 
     if (countdownEl) {
@@ -1838,31 +1831,29 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }, 1000);
 
-    // Bypass: click meme 5 times rapidly to prompt for password
+    // Tap image 7 times to unlock directly (no password needed)
     let clicks = 0;
     let resetTimer = null;
-    if (imgWrap) {
-      imgWrap.addEventListener('click', () => {
-        clicks++;
-        clearTimeout(resetTimer);
-        resetTimer = setTimeout(() => { clicks = 0; }, 1800);
-        if (clicks >= 5) {
-          clicks = 0;
-          setTimeout(() => {
-            const pwd = prompt('Type the heading of card to unlock:');
-            if (isPasswordValid(pwd)) {
-              memoryUnlocked = true;
-              document.documentElement.classList.remove('lockdown-active');
-              if (screenEl) screenEl.style.display = 'none';
-              if (typeof showToast === 'function') {
-                showToast('🔓 Unlocked successfully!');
-              }
-            } else if (pwd !== null) {
-              alert('Incorrect password! Try again.');
-            }
-          }, 50);
+    function handleTap() {
+      clicks++;
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => { clicks = 0; }, 2500);
+      if (clicks >= 7) {
+        clicks = 0;
+        memoryUnlocked = true;
+        document.documentElement.classList.remove('lockdown-active');
+        if (screenEl) screenEl.style.display = 'none';
+        if (typeof showToast === 'function') {
+          showToast('🔓 Unlocked successfully!');
         }
-      });
+      }
+    }
+
+    if (imgWrap) {
+      imgWrap.addEventListener('click', handleTap);
+    }
+    if (hintEl) {
+      hintEl.addEventListener('click', handleTap);
     }
   }
 })();
