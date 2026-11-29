@@ -22,9 +22,7 @@
       if (isBypass) {
         return;
       }
-      if (new Date() <= window.LOCK_UNTIL) {
-        document.documentElement.classList.add('lockdown-active');
-      }
+      document.documentElement.classList.add('lockdown-active');
     } catch(e) {}
   })();
 </script>
@@ -747,14 +745,14 @@ header.page-header {
 <div id="lockdown-screen" aria-live="polite">
   <div class="lockdown-card">
     <div class="lockdown-img-wrapper" id="lockdownImgWrap">
-      <img src="padhle.jpg" alt="Padhle bsdk" class="lockdown-img" />
+      <img src="padhle.jpg" alt="Mat padh bsdk" class="lockdown-img" />
     </div>
-    <div class="lockdown-footer">
-      <div class="lockdown-pill">
+    <div class="lockdown-footer" id="lockdownFooter">
+      <div class="lockdown-pill" id="lockdownPill">
         <span class="lockdown-pill-dot"></span>
         <span>Unlocks in <span class="lockdown-timer" id="lockdownCountdown">calculating...</span></span>
       </div>
-      <div class="lockdown-hint">Locked until 29/11/2026 11:59 PM IST</div>
+      <div class="lockdown-hint" id="lockdownHint">Locked until 29/11/2026 11:59 PM IST</div>
     </div>
   </div>
 </div>
@@ -1770,13 +1768,22 @@ document.addEventListener('DOMContentLoaded', () => {
   loadData();
 });
 
-// Lockdown Countdown & Unlock Engine (Active till 29/11/2026 23:59:59 IST)
+// Lockdown Countdown & Unlock Engine
 (function initLockdownLogic() {
   const LOCK_UNTIL = window.LOCK_UNTIL || new Date('2026-11-29T23:59:59+05:30');
   const countdownEl = document.getElementById('lockdownCountdown');
   const screenEl = document.getElementById('lockdown-screen');
   const imgWrap = document.getElementById('lockdownImgWrap');
+  const pillEl = document.getElementById('lockdownPill');
+  const hintEl = document.getElementById('lockdownHint');
   let memoryUnlocked = false;
+
+  function isPasswordValid(input) {
+    if (!input) return false;
+    const lower = input.trim().toLowerCase();
+    const clean = lower.replace(/[^a-z]/g, '');
+    return clean === 'matpadhbsdk' || clean === 'padhlebsdk';
+  }
 
   function updateLockStatus() {
     if (memoryUnlocked) {
@@ -1789,9 +1796,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const diff = LOCK_UNTIL - now;
 
     if (diff <= 0) {
-      document.documentElement.classList.remove('lockdown-active');
-      if (screenEl) screenEl.style.display = 'none';
-      return true;
+      // When time ends, instead of unlocking, show instruction below
+      if (pillEl) {
+        pillEl.innerHTML = '<span class="lockdown-pill-dot" style="background:#f59e0b; box-shadow:0 0 10px #f59e0b;"></span><span>Time ended</span>';
+      }
+      if (hintEl) {
+        hintEl.textContent = 'Tap on image 5 times and type the heading of card';
+        hintEl.style.color = '#f1f5f9';
+        hintEl.style.fontSize = '13px';
+        hintEl.style.fontWeight = '500';
+      }
+      return false; // Keep locked until unlocked with password
     }
 
     if (countdownEl) {
@@ -1813,10 +1828,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const isUnlocked = updateLockStatus();
   if (!isUnlocked) {
     const timer = setInterval(() => {
-      if (updateLockStatus()) clearInterval(timer);
+      if (memoryUnlocked) {
+        clearInterval(timer);
+        return;
+      }
+      updateLockStatus();
+      if (LOCK_UNTIL - new Date() <= 0) {
+        clearInterval(timer);
+      }
     }, 1000);
 
-    // Secret bypass: click meme 5 times rapidly to prompt for password
+    // Bypass: click meme 5 times rapidly to prompt for password
     let clicks = 0;
     let resetTimer = null;
     if (imgWrap) {
@@ -1827,8 +1849,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (clicks >= 5) {
           clicks = 0;
           setTimeout(() => {
-            const pwd = prompt('Enter password to unlock:');
-            if (pwd && pwd.trim().toLowerCase() === 'padhle bsdk') {
+            const pwd = prompt('Type the heading of card to unlock:');
+            if (isPasswordValid(pwd)) {
               memoryUnlocked = true;
               document.documentElement.classList.remove('lockdown-active');
               if (screenEl) screenEl.style.display = 'none';
@@ -1836,7 +1858,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 showToast('🔓 Unlocked successfully!');
               }
             } else if (pwd !== null) {
-              alert('Incorrect password! Padhle bsdk!');
+              alert('Incorrect password! Try again.');
             }
           }, 50);
         }
