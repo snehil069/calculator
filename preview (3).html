@@ -10,11 +10,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<!-- Instant lockdown check (hides site till 29/11/2026 23:59:59 IST) -->
+<!-- Instant lockdown check -->
 <script>
   (function() {
-    // Lockdown until 29/11/2026 end of day (IST)
-    window.LOCK_UNTIL = new Date('2026-11-29T23:59:59+05:30');
     try {
       sessionStorage.removeItem('site_bypass');
       var params = new URLSearchParams(window.location.search);
@@ -159,10 +157,28 @@ html.lockdown-active #lockdown-screen {
 }
 
 .lockdown-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #f1f5f9;
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 11px;
-  color: #64748b;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 20px;
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
   letter-spacing: 0.02em;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.lockdown-hint:active {
+  transform: scale(0.96);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 @keyframes lockdown-pulse {
@@ -741,18 +757,14 @@ header.page-header {
 </head>
 <body>
 
-<!-- Temporary Lockdown Screen (Locked till 29/11/2026 23:59:59 IST) -->
+<!-- Lockdown Screen -->
 <div id="lockdown-screen" aria-live="polite">
   <div class="lockdown-card">
     <div class="lockdown-img-wrapper" id="lockdownImgWrap">
-      <img src="padhle.jpg" alt="Mat padh bsdk" class="lockdown-img" />
+      <img src="padhle.jpg?v=3" alt="Mat padh bsdk" class="lockdown-img" />
     </div>
     <div class="lockdown-footer" id="lockdownFooter">
-      <div class="lockdown-pill" id="lockdownPill">
-        <span class="lockdown-pill-dot"></span>
-        <span>Unlocks in <span class="lockdown-timer" id="lockdownCountdown">calculating...</span></span>
-      </div>
-      <div class="lockdown-hint" id="lockdownHint">Locked until 29/11/2026 11:59 PM IST</div>
+      <div class="lockdown-hint" id="lockdownHint">tap on image 7 times to unlock</div>
     </div>
   </div>
 </div>
@@ -1768,93 +1780,38 @@ document.addEventListener('DOMContentLoaded', () => {
   loadData();
 });
 
-// Lockdown Countdown & Unlock Engine
+// Lockdown Engine — tap on image 7 times to unlock
 (function initLockdownLogic() {
-  const LOCK_UNTIL = window.LOCK_UNTIL || new Date('2026-11-29T23:59:59+05:30');
-  const countdownEl = document.getElementById('lockdownCountdown');
   const screenEl = document.getElementById('lockdown-screen');
   const imgWrap = document.getElementById('lockdownImgWrap');
-  const pillEl = document.getElementById('lockdownPill');
   const hintEl = document.getElementById('lockdownHint');
   let memoryUnlocked = false;
 
-  function updateLockStatus() {
-    if (memoryUnlocked) {
+  let clicks = 0;
+  let resetTimer = null;
+
+  function handleTap() {
+    if (memoryUnlocked) return;
+    clicks++;
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => { clicks = 0; }, 2500);
+
+    if (clicks >= 7) {
+      clicks = 0;
+      memoryUnlocked = true;
       document.documentElement.classList.remove('lockdown-active');
       if (screenEl) screenEl.style.display = 'none';
-      return true;
-    }
-
-    const now = new Date();
-    const diff = LOCK_UNTIL - now;
-
-    if (diff <= 0) {
-      // When time ends, instead of unlocking, show instruction below
-      if (pillEl) {
-        pillEl.innerHTML = '<span class="lockdown-pill-dot" style="background:#f59e0b; box-shadow:0 0 10px #f59e0b;"></span><span>Time ended</span>';
+      if (typeof showToast === 'function') {
+        showToast('🔓 Unlocked successfully!');
       }
-      if (hintEl) {
-        hintEl.textContent = 'Tap on image 7 times to unlock';
-        hintEl.style.color = '#f1f5f9';
-        hintEl.style.fontSize = '14px';
-        hintEl.style.fontWeight = '500';
-      }
-      return false; // Keep locked until unlocked by 7 taps
     }
-
-    if (countdownEl) {
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-      const mins = Math.floor((diff / (1000 * 60)) % 60);
-      const secs = Math.floor((diff / 1000) % 60);
-
-      let text = '';
-      if (days > 0) text += days + 'd ';
-      text += String(hours).padStart(2, '0') + 'h ';
-      text += String(mins).padStart(2, '0') + 'm ';
-      text += String(secs).padStart(2, '0') + 's';
-      countdownEl.textContent = text;
-    }
-    return false;
   }
 
-  const isUnlocked = updateLockStatus();
-  if (!isUnlocked) {
-    const timer = setInterval(() => {
-      if (memoryUnlocked) {
-        clearInterval(timer);
-        return;
-      }
-      updateLockStatus();
-      if (LOCK_UNTIL - new Date() <= 0) {
-        clearInterval(timer);
-      }
-    }, 1000);
-
-    // Tap image 7 times to unlock directly (no password needed)
-    let clicks = 0;
-    let resetTimer = null;
-    function handleTap() {
-      clicks++;
-      clearTimeout(resetTimer);
-      resetTimer = setTimeout(() => { clicks = 0; }, 2500);
-      if (clicks >= 7) {
-        clicks = 0;
-        memoryUnlocked = true;
-        document.documentElement.classList.remove('lockdown-active');
-        if (screenEl) screenEl.style.display = 'none';
-        if (typeof showToast === 'function') {
-          showToast('🔓 Unlocked successfully!');
-        }
-      }
-    }
-
-    if (imgWrap) {
-      imgWrap.addEventListener('click', handleTap);
-    }
-    if (hintEl) {
-      hintEl.addEventListener('click', handleTap);
-    }
+  if (imgWrap) {
+    imgWrap.addEventListener('click', handleTap);
+  }
+  if (hintEl) {
+    hintEl.addEventListener('click', handleTap);
   }
 })();
 </script>
