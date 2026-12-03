@@ -15,11 +15,6 @@
   (function() {
     try {
       sessionStorage.removeItem('site_bypass');
-      var params = new URLSearchParams(window.location.search);
-      var isBypass = params.get('bypass') === '1' || params.get('unlock') === '1';
-      if (isBypass) {
-        return;
-      }
       document.documentElement.classList.add('lockdown-active');
     } catch(e) {}
   })();
@@ -27,7 +22,7 @@
 
 <style>
 /* ==========================================================================
-   Temporary Lockdown Styles (Active till 29/11/2026)
+   Unskippable 10s Video Lockdown Styles
    ========================================================================== */
 html.lockdown-active body {
   background: #0b0f19 !important;
@@ -83,6 +78,8 @@ html.lockdown-active #lockdown-screen {
   justify-content: center;
   padding: 20px;
   box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .lockdown-card {
@@ -95,29 +92,65 @@ html.lockdown-active #lockdown-screen {
   width: 100%;
 }
 
-.lockdown-img-wrapper {
+.lockdown-video-wrapper {
   position: relative;
   max-width: 100%;
   border-radius: 20px;
   overflow: hidden;
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.08);
   background: #111827;
-  cursor: pointer;
   user-select: none;
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  -webkit-user-select: none;
 }
 
-.lockdown-img-wrapper:active {
-  transform: scale(0.97);
-}
-
-.lockdown-img {
+.lockdown-video {
   display: block;
   max-width: 100%;
   max-height: 68vh;
   width: auto;
   height: auto;
   object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lockdown-sound-prompt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(11, 15, 25, 0.62);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  color: #f8fafc;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 16px;
+  cursor: pointer;
+}
+
+.lockdown-sound-prompt[hidden] {
+  display: none !important;
+}
+
+.lockdown-sound-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(239, 68, 68, 0.92);
+  color: #ffffff;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 20px;
+  border-radius: 999px;
+  box-shadow: 0 10px 25px rgba(239, 68, 68, 0.45);
+  animation: lockdown-pulse 1.4s infinite;
 }
 
 .lockdown-footer {
@@ -125,7 +158,9 @@ html.lockdown-active #lockdown-screen {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  width: 100%;
+  max-width: 320px;
 }
 
 .lockdown-pill {
@@ -156,34 +191,25 @@ html.lockdown-active #lockdown-screen {
   color: #f8fafc;
 }
 
-.lockdown-hint {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #f1f5f9;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 13px;
-  font-weight: 500;
-  padding: 8px 20px;
+.lockdown-progress-track {
+  width: 100%;
+  height: 6px;
   border-radius: 999px;
-  backdrop-filter: blur(8px);
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  user-select: none;
-  transition: transform 0.15s ease, background 0.15s ease;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
 }
 
-.lockdown-hint:active {
-  transform: scale(0.96);
-  background: rgba(255, 255, 255, 0.14);
+.lockdown-progress-bar {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ef4444, #f97316, #facc15);
+  transition: width 0.08s linear;
 }
 
 @keyframes lockdown-pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 0.72; transform: scale(0.96); }
 }
 /* ==========================================================================
    Design Tokens — Minimal Warm Paper & Deep Teal
@@ -760,11 +786,30 @@ header.page-header {
 <!-- Lockdown Screen -->
 <div id="lockdown-screen" aria-live="polite">
   <div class="lockdown-card">
-    <div class="lockdown-img-wrapper" id="lockdownImgWrap">
-      <img src="padhle.jpg?v=3" alt="Mat padh bsdk" class="lockdown-img" />
+    <div class="lockdown-video-wrapper" id="lockdownVideoWrap">
+      <video
+        id="lockdownVideo"
+        class="lockdown-video"
+        src="meme.mp4"
+        loop
+        playsinline
+        webkit-playsinline
+        preload="auto"
+        disablepictureinpicture
+        controlslist="nodownload noplaybackrate noremoteplayback"
+      ></video>
+      <div class="lockdown-sound-prompt" id="lockdownSoundPrompt" hidden>
+        <div class="lockdown-sound-badge">🔊 TAP ANYWHERE TO PLAY</div>
+      </div>
     </div>
     <div class="lockdown-footer" id="lockdownFooter">
-      <div class="lockdown-hint" id="lockdownHint">tap on image 7 times to unlock</div>
+      <div class="lockdown-pill" id="lockdownPill">
+        <span class="lockdown-pill-dot"></span>
+        <span id="lockdownStatusText">Calculator opens in <span class="lockdown-timer" id="lockdownCountdown">10s</span></span>
+      </div>
+      <div class="lockdown-progress-track" aria-hidden="true">
+        <div class="lockdown-progress-bar" id="lockdownProgressBar"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -1780,38 +1825,208 @@ document.addEventListener('DOMContentLoaded', () => {
   loadData();
 });
 
-// Lockdown Engine — tap on image 7 times to unlock
+// Lockdown Engine — unskippable 10s high-volume meme video loop
 (function initLockdownLogic() {
+  const LOCK_DURATION_MS = 10000;
+  const AUDIO_BOOST_GAIN = 2.5;
+
   const screenEl = document.getElementById('lockdown-screen');
-  const imgWrap = document.getElementById('lockdownImgWrap');
-  const hintEl = document.getElementById('lockdownHint');
-  let memoryUnlocked = false;
+  const videoEl = document.getElementById('lockdownVideo');
+  const soundPromptEl = document.getElementById('lockdownSoundPrompt');
+  const statusTextEl = document.getElementById('lockdownStatusText');
+  const progressBarEl = document.getElementById('lockdownProgressBar');
 
-  let clicks = 0;
-  let resetTimer = null;
+  if (!screenEl || !videoEl) return;
 
-  function handleTap() {
-    if (memoryUnlocked) return;
-    clicks++;
-    clearTimeout(resetTimer);
-    resetTimer = setTimeout(() => { clicks = 0; }, 2500);
+  let unlocked = false;
+  let countdownStarted = false;
+  let audioStarted = false;
+  let elapsedMs = 0;
+  let lastFrameTime = null;
+  let rafId = null;
 
-    if (clicks >= 7) {
-      clicks = 0;
-      memoryUnlocked = true;
-      document.documentElement.classList.remove('lockdown-active');
-      if (screenEl) screenEl.style.display = 'none';
-      if (typeof showToast === 'function') {
-        showToast('🔓 Unlocked successfully!');
+  let audioCtx = null;
+  let audioBoostAttached = false;
+
+  function attachAudioBoostOnGesture() {
+    if (audioBoostAttached || window.location.protocol === 'file:') return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    try {
+      const ctx = audioCtx || new AudioCtx();
+      audioCtx = ctx;
+      const connectGraph = () => {
+        if (audioBoostAttached || unlocked || ctx.state !== 'running') return;
+        try {
+          const source = ctx.createMediaElementSource(videoEl);
+          const gainNode = ctx.createGain();
+          gainNode.gain.value = AUDIO_BOOST_GAIN;
+
+          const compressor = ctx.createDynamicsCompressor();
+          compressor.threshold.value = -10;
+          compressor.knee.value = 12;
+          compressor.ratio.value = 12;
+          compressor.attack.value = 0.003;
+          compressor.release.value = 0.15;
+
+          source.connect(gainNode);
+          gainNode.connect(compressor);
+          compressor.connect(ctx.destination);
+          audioBoostAttached = true;
+        } catch (err) {}
+      };
+
+      if (ctx.state === 'running') {
+        connectGraph();
+      } else {
+        ctx.resume().then(connectGraph).catch(() => {});
       }
+    } catch (e) {
+      audioCtx = null;
     }
   }
 
-  if (imgWrap) {
-    imgWrap.addEventListener('click', handleTap);
+  function updateCountdownUI(remainingMs) {
+    const secs = Math.max(1, Math.ceil(remainingMs / 1000));
+    const pct = Math.min(100, (elapsedMs / LOCK_DURATION_MS) * 100);
+    if (statusTextEl) {
+      statusTextEl.innerHTML = 'Calculator opens in <span class="lockdown-timer">' + secs + 's</span>';
+    }
+    if (progressBarEl) {
+      progressBarEl.style.width = pct.toFixed(2) + '%';
+    }
   }
-  if (hintEl) {
-    hintEl.addEventListener('click', handleTap);
+
+  function unlockCalculator() {
+    if (unlocked) return;
+    unlocked = true;
+    if (rafId) cancelAnimationFrame(rafId);
+
+    if (progressBarEl) progressBarEl.style.width = '100%';
+    videoEl.pause();
+    videoEl.muted = true;
+    if (audioCtx && audioCtx.state !== 'closed') {
+      audioCtx.close().catch(() => {});
+    }
+
+    document.documentElement.classList.remove('lockdown-active');
+    screenEl.style.display = 'none';
+
+    document.removeEventListener('keydown', blockKeyControls, true);
+    screenEl.removeEventListener('contextmenu', preventContext);
+
+    if (typeof showToast === 'function') {
+      showToast('🔓 Calculator unlocked!');
+    }
+  }
+
+  function tick(now) {
+    if (unlocked) return;
+    if (lastFrameTime === null) lastFrameTime = now;
+    const dt = now - lastFrameTime;
+    lastFrameTime = now;
+
+    if (!videoEl.paused && !videoEl.ended) {
+      elapsedMs += Math.min(dt, 250);
+    }
+
+    const remainingMs = Math.max(0, LOCK_DURATION_MS - elapsedMs);
+    updateCountdownUI(remainingMs);
+
+    if (elapsedMs >= LOCK_DURATION_MS) {
+      unlockCalculator();
+      return;
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function startCountdown() {
+    if (countdownStarted || unlocked) return;
+    countdownStarted = true;
+    audioStarted = true;
+    if (soundPromptEl) soundPromptEl.hidden = true;
+    lastFrameTime = null;
+    updateCountdownUI(LOCK_DURATION_MS);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function preventContext(e) {
+    e.preventDefault();
+  }
+
+  function blockKeyControls(e) {
+    if (unlocked) return;
+    if (!audioStarted) return;
+    const blockedKeys = [' ', 'Spacebar', 'Escape', 'k', 'K', 'm', 'M', 'ArrowLeft', 'ArrowRight', 'MediaPlayPause', 'MediaStop'];
+    if (blockedKeys.includes(e.key) || blockedKeys.includes(e.code)) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }
+
+  screenEl.addEventListener('contextmenu', preventContext);
+  document.addEventListener('keydown', blockKeyControls, true);
+
+  // Prevent pausing or muting once the 10s loop is active
+  videoEl.addEventListener('pause', () => {
+    if (!unlocked && countdownStarted) {
+      videoEl.play().catch(() => {});
+    }
+  });
+
+  videoEl.addEventListener('volumechange', () => {
+    if (!unlocked && audioStarted) {
+      if (videoEl.muted) videoEl.muted = false;
+      if (videoEl.volume < 1) videoEl.volume = 1.0;
+    }
+  });
+
+  function startWithUserGesture() {
+    if (unlocked || countdownStarted) return;
+    videoEl.muted = false;
+    videoEl.volume = 1.0;
+    videoEl.loop = true;
+    try {
+      videoEl.currentTime = 0;
+    } catch (e) {}
+    attachAudioBoostOnGesture();
+    videoEl.play().then(() => {
+      startCountdown();
+    }).catch(() => {});
+  }
+
+  // Try unmuted autoplay immediately
+  videoEl.muted = false;
+  videoEl.volume = 1.0;
+  videoEl.loop = true;
+
+  const playPromise = videoEl.play();
+  if (playPromise !== undefined) {
+    playPromise.then(() => {
+      startCountdown();
+    }).catch(() => {
+      // Browser blocked unmuted autoplay: preview muted and wait for first tap anywhere
+      videoEl.muted = true;
+      videoEl.play().catch(() => {});
+      if (soundPromptEl) soundPromptEl.hidden = false;
+      if (statusTextEl) {
+        statusTextEl.textContent = 'Tap anywhere to start 10s video';
+      }
+      const gestureEvents = ['click', 'keydown'];
+      const onGesture = (e) => {
+        if (unlocked || countdownStarted) {
+          gestureEvents.forEach(evt => document.removeEventListener(evt, onGesture, true));
+          return;
+        }
+        if (e.type === 'keydown') {
+          e.preventDefault();
+        }
+        startWithUserGesture();
+      };
+      gestureEvents.forEach(evt => document.addEventListener(evt, onGesture, true));
+    });
+  } else {
+    startCountdown();
   }
 })();
 </script>
