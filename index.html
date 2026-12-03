@@ -92,6 +92,74 @@ html.lockdown-active #lockdown-screen {
   width: 100%;
 }
 
+.lockdown-card[hidden],
+.lockdown-gate[hidden] {
+  display: none !important;
+}
+
+.lockdown-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  max-width: 420px;
+  width: 100%;
+  padding: 36px 28px;
+  border-radius: 24px;
+  background: rgba(17, 24, 39, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+  cursor: pointer;
+}
+
+.lockdown-gate-eyebrow {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #38bdf8;
+  margin-bottom: 10px;
+}
+
+.lockdown-gate-title {
+  margin: 0 0 8px;
+  font-family: 'Lora', serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.lockdown-gate-sub {
+  margin: 0 0 26px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 14px;
+  color: #94a3b8;
+  line-height: 1.5;
+}
+
+.lockdown-continue-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 28px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1c5d5f, #2dd4bf);
+  color: #ffffff;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(45, 212, 191, 0.3);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.lockdown-continue-btn:active {
+  transform: scale(0.96);
+}
+
 .lockdown-video-wrapper {
   position: relative;
   max-width: 100%;
@@ -747,7 +815,17 @@ header.page-header {
 
 <!-- Lockdown Screen -->
 <div id="lockdown-screen" aria-live="polite">
-  <div class="lockdown-card">
+  <div class="lockdown-gate" id="lockdownGate" role="button" tabindex="0">
+    <div class="lockdown-gate-eyebrow">AIT PUNE · SEMESTER 1</div>
+    <h2 class="lockdown-gate-title">SGPA Calculator</h2>
+    <p class="lockdown-gate-sub">Official 2025–26 Autonomous Component Evaluation</p>
+    <button type="button" class="lockdown-continue-btn" id="lockdownContinueBtn">
+      <span>Tap to Continue</span>
+      <span aria-hidden="true">→</span>
+    </button>
+  </div>
+
+  <div class="lockdown-card" id="lockdownCard" hidden>
     <div class="lockdown-video-wrapper" id="lockdownVideoWrap">
       <video
         id="lockdownVideo"
@@ -1784,20 +1862,23 @@ document.addEventListener('DOMContentLoaded', () => {
   loadData();
 });
 
-// Lockdown Engine — unskippable 15s bass-boosted autoplay meme video loop
+// Lockdown Engine — tap to continue -> unskippable 15s bass-boosted meme video loop
 (function initLockdownLogic() {
   const LOCK_DURATION_MS = 15000;
   const AUDIO_BOOST_GAIN = 2.8;
 
   const screenEl = document.getElementById('lockdown-screen');
+  const gateEl = document.getElementById('lockdownGate');
+  const continueBtnEl = document.getElementById('lockdownContinueBtn');
+  const cardEl = document.getElementById('lockdownCard');
   const videoEl = document.getElementById('lockdownVideo');
   const statusTextEl = document.getElementById('lockdownStatusText');
   const progressBarEl = document.getElementById('lockdownProgressBar');
 
-  if (!screenEl || !videoEl) return;
+  if (!screenEl || !gateEl || !cardEl || !videoEl) return;
 
   let unlocked = false;
-  let countdownStarted = false;
+  let started = false;
   let audioUnmuted = false;
   let elapsedMs = 0;
   let lastFrameTime = null;
@@ -1806,6 +1887,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let audioCtx = null;
   let audioBoostAttached = false;
+
+  // Buffer video while waiting on Tap to Continue
+  try {
+    videoEl.load();
+  } catch (e) {}
 
   function tryAttachBassBoost() {
     if (audioBoostAttached || unlocked || window.location.protocol === 'file:') return;
@@ -1860,29 +1946,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function forceUnmuteAndBoost() {
-    if (unlocked) return;
-    videoEl.muted = false;
-    videoEl.volume = 1.0;
-    videoEl.loop = true;
-    const p = videoEl.play();
-    if (p !== undefined) {
-      p.then(() => {
-        audioUnmuted = true;
-        tryAttachBassBoost();
-      }).catch(() => {
-        // Keep playing muted if this event wasn't accepted as audio activation
-        if (!audioUnmuted) {
-          videoEl.muted = true;
-          videoEl.play().catch(() => {});
-        }
-      });
-    } else {
-      audioUnmuted = true;
-      tryAttachBassBoost();
-    }
-  }
-
   function updateCountdownUI(remainingMs) {
     const secs = Math.max(1, Math.ceil(remainingMs / 1000));
     const pct = Math.min(100, (elapsedMs / LOCK_DURATION_MS) * 100);
@@ -1891,18 +1954,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (progressBarEl) {
       progressBarEl.style.width = pct.toFixed(2) + '%';
-    }
-  }
-
-  const unlockEvents = ['click', 'touchend', 'mouseup', 'keydown'];
-  function onAnyInteraction() {
-    if (unlocked) {
-      unlockEvents.forEach(evt => document.removeEventListener(evt, onAnyInteraction, true));
-      return;
-    }
-    forceUnmuteAndBoost();
-    if (audioBoostAttached) {
-      unlockEvents.forEach(evt => document.removeEventListener(evt, onAnyInteraction, true));
     }
   }
 
@@ -1924,7 +1975,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.removeEventListener('keydown', blockKeyControls, true);
     screenEl.removeEventListener('contextmenu', preventContext);
-    unlockEvents.forEach(evt => document.removeEventListener(evt, onAnyInteraction, true));
 
     if (typeof showToast === 'function') {
       showToast('🔓 Calculator unlocked!');
@@ -1957,20 +2007,12 @@ document.addEventListener('DOMContentLoaded', () => {
     rafId = requestAnimationFrame(tick);
   }
 
-  function startCountdown() {
-    if (countdownStarted || unlocked) return;
-    countdownStarted = true;
-    lastFrameTime = null;
-    updateCountdownUI(LOCK_DURATION_MS);
-    rafId = requestAnimationFrame(tick);
-  }
-
   function preventContext(e) {
     e.preventDefault();
   }
 
   function blockKeyControls(e) {
-    if (unlocked) return;
+    if (unlocked || !started) return;
     const blockedKeys = [' ', 'Spacebar', 'Escape', 'k', 'K', 'm', 'M', 'ArrowLeft', 'ArrowRight', 'MediaPlayPause', 'MediaStop'];
     if (blockedKeys.includes(e.key) || blockedKeys.includes(e.code)) {
       e.preventDefault();
@@ -1980,52 +2022,72 @@ document.addEventListener('DOMContentLoaded', () => {
 
   screenEl.addEventListener('contextmenu', preventContext);
   document.addEventListener('keydown', blockKeyControls, true);
-  unlockEvents.forEach(evt => document.addEventListener(evt, onAnyInteraction, true));
 
-  // No stop, no mute guards during the 15s loop
+  // No stop, no mute guards once started
   videoEl.addEventListener('pause', () => {
-    if (!unlocked) {
+    if (!unlocked && started) {
       videoEl.play().catch(() => {});
     }
   });
 
   videoEl.addEventListener('volumechange', () => {
-    if (!unlocked && audioUnmuted) {
+    if (!unlocked && started && audioUnmuted) {
       if (videoEl.muted) videoEl.muted = false;
       if (videoEl.volume < 1) videoEl.volume = 1.0;
     }
   });
 
-  keepPlayingTimer = setInterval(() => {
-    if (unlocked) return;
-    if (videoEl.paused) videoEl.play().catch(() => {});
-    if (audioUnmuted && (videoEl.muted || videoEl.volume < 1)) {
-      videoEl.muted = false;
-      videoEl.volume = 1.0;
-    }
-  }, 200);
+  function startVideoOnTap() {
+    if (started || unlocked) return;
+    started = true;
 
-  // Immediately attempt unmuted autoplay; fall back to muted autoplay (with auto-unmute on any interaction) without waiting
-  videoEl.muted = false;
-  videoEl.volume = 1.0;
-  videoEl.loop = true;
+    gateEl.hidden = true;
+    cardEl.hidden = false;
 
-  const playPromise = videoEl.play();
-  if (playPromise !== undefined) {
-    playPromise.then(() => {
-      audioUnmuted = true;
-      tryAttachBassBoost();
-      startCountdown();
-    }).catch(() => {
-      videoEl.muted = true;
-      videoEl.play().catch(() => {});
-      startCountdown();
-    });
-  } else {
-    audioUnmuted = true;
+    videoEl.muted = false;
+    videoEl.volume = 1.0;
+    videoEl.loop = true;
+    try {
+      videoEl.currentTime = 0;
+    } catch (e) {}
+
     tryAttachBassBoost();
-    startCountdown();
+    const playPromise = videoEl.play();
+    audioUnmuted = true;
+
+    if (playPromise !== undefined) {
+      playPromise.catch(() => {
+        videoEl.play().catch(() => {});
+      });
+    }
+
+    keepPlayingTimer = setInterval(() => {
+      if (unlocked) return;
+      if (videoEl.paused) videoEl.play().catch(() => {});
+      if (audioUnmuted && (videoEl.muted || videoEl.volume < 1)) {
+        videoEl.muted = false;
+        videoEl.volume = 1.0;
+      }
+    }, 200);
+
+    lastFrameTime = null;
+    updateCountdownUI(LOCK_DURATION_MS);
+    rafId = requestAnimationFrame(tick);
   }
+
+  gateEl.addEventListener('click', startVideoOnTap);
+  if (continueBtnEl) {
+    continueBtnEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      startVideoOnTap();
+    });
+  }
+  gateEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      startVideoOnTap();
+    }
+  });
 })();
 </script>
 
