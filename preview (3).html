@@ -25,23 +25,31 @@
    Unskippable 15s Bass-Boosted Video Lockdown Styles
    ========================================================================== */
 html.lockdown-active body {
+  height: 100vh !important;
+  min-height: 100vh !important;
+  overflow: hidden !important;
+}
+
+html.lockdown-active body > *:not(#lockdown-screen):not(#creatorBadge) {
+  pointer-events: none !important;
+  user-select: none !important;
+}
+
+html.lockdown-active.lockdown-video-playing body {
   background: #0b0f19 !important;
   background-image: none !important;
   margin: 0 !important;
   padding: 0 !important;
-  height: 100vh !important;
-  min-height: 100vh !important;
-  overflow: hidden !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
 }
 
-html.lockdown-active body > *:not(#lockdown-screen):not(#creatorBadge) {
+html.lockdown-active.lockdown-video-playing body > *:not(#lockdown-screen):not(#creatorBadge) {
   display: none !important;
 }
 
-html.lockdown-active .creator-badge {
+html.lockdown-active.lockdown-video-playing .creator-badge {
   display: inline-flex !important;
   z-index: 100000000 !important;
   background-color: rgba(17, 24, 39, 0.82) !important;
@@ -52,12 +60,12 @@ html.lockdown-active .creator-badge {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5) !important;
 }
 
-html.lockdown-active .creator-badge .creator-dot {
+html.lockdown-active.lockdown-video-playing .creator-badge .creator-dot {
   background-color: #38bdf8 !important;
   box-shadow: 0 0 8px #38bdf8 !important;
 }
 
-html.lockdown-active .creator-badge strong {
+html.lockdown-active.lockdown-video-playing .creator-badge strong {
   color: #38bdf8 !important;
 }
 
@@ -72,7 +80,9 @@ html.lockdown-active #lockdown-screen {
   width: 100vw;
   height: 100vh;
   z-index: 99999999;
-  background: #0b0f19;
+  background: rgba(14, 42, 38, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -80,6 +90,12 @@ html.lockdown-active #lockdown-screen {
   box-sizing: border-box;
   user-select: none;
   -webkit-user-select: none;
+}
+
+html.lockdown-active.lockdown-video-playing #lockdown-screen {
+  background: #0b0f19;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .lockdown-card {
@@ -106,35 +122,47 @@ html.lockdown-active #lockdown-screen {
   max-width: 420px;
   width: 100%;
   padding: 36px 28px;
-  border-radius: 24px;
-  background: rgba(17, 24, 39, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+  border-radius: 22px;
+  background: rgba(242, 248, 247, 0.94);
+  border: 1px solid #d1e5e4;
+  box-shadow: 0 24px 60px rgba(14, 71, 73, 0.25);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   cursor: pointer;
 }
 
 .lockdown-gate-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  color: #38bdf8;
+  letter-spacing: 0.1em;
+  color: #1c5d5f;
   margin-bottom: 10px;
+}
+
+.lockdown-gate-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #1c5d5f;
 }
 
 .lockdown-gate-title {
   margin: 0 0 8px;
   font-family: 'Lora', serif;
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 700;
-  color: #f8fafc;
+  color: #283338;
 }
 
 .lockdown-gate-sub {
-  margin: 0 0 26px;
+  margin: 0 0 24px;
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 14px;
-  color: #94a3b8;
+  color: #4a5568;
   line-height: 1.5;
 }
 
@@ -143,21 +171,26 @@ html.lockdown-active #lockdown-screen {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 14px 28px;
+  padding: 13px 28px;
   border: none;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #1c5d5f, #2dd4bf);
+  border-radius: 48px;
+  background: linear-gradient(135deg, #1c5d5f, #0e4749);
   color: #ffffff;
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 10px 28px rgba(45, 212, 191, 0.3);
+  box-shadow: 0 10px 24px rgba(28, 93, 95, 0.28);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
+.lockdown-continue-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgba(28, 93, 95, 0.34);
+}
+
 .lockdown-continue-btn:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .lockdown-video-wrapper {
@@ -816,9 +849,9 @@ header.page-header {
 <!-- Lockdown Screen -->
 <div id="lockdown-screen" aria-live="polite">
   <div class="lockdown-gate" id="lockdownGate" role="button" tabindex="0">
-    <div class="lockdown-gate-eyebrow">AIT PUNE · SEMESTER 1</div>
+    <div class="lockdown-gate-eyebrow"><span class="lockdown-gate-dot"></span>AIT PUNE · SEMESTER 1</div>
     <h2 class="lockdown-gate-title">SGPA Calculator</h2>
-    <p class="lockdown-gate-sub">Official 2025–26 Autonomous Component Evaluation</p>
+    <p class="lockdown-gate-sub">Calculates your standing out of completed exams only. Untaken exams are not penalized.</p>
     <button type="button" class="lockdown-continue-btn" id="lockdownContinueBtn">
       <span>Tap to Continue</span>
       <span aria-hidden="true">→</span>
@@ -1970,7 +2003,7 @@ document.addEventListener('DOMContentLoaded', () => {
       audioCtx.close().catch(() => {});
     }
 
-    document.documentElement.classList.remove('lockdown-active');
+    document.documentElement.classList.remove('lockdown-active', 'lockdown-video-playing');
     screenEl.style.display = 'none';
 
     document.removeEventListener('keydown', blockKeyControls, true);
@@ -2041,6 +2074,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (started || unlocked) return;
     started = true;
 
+    document.documentElement.classList.add('lockdown-video-playing');
     gateEl.hidden = true;
     cardEl.hidden = false;
 
