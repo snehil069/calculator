@@ -753,7 +753,6 @@ header.page-header {
         id="lockdownVideo"
         class="lockdown-video"
         src="meme.mp4"
-        autoplay
         loop
         playsinline
         webkit-playsinline
@@ -1863,13 +1862,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function forceUnmuteAndBoost() {
     if (unlocked) return;
-    audioUnmuted = true;
     videoEl.muted = false;
     videoEl.volume = 1.0;
     videoEl.loop = true;
-    tryAttachBassBoost();
-    if (videoEl.paused) {
-      videoEl.play().catch(() => {});
+    const p = videoEl.play();
+    if (p !== undefined) {
+      p.then(() => {
+        audioUnmuted = true;
+        tryAttachBassBoost();
+      }).catch(() => {
+        // Keep playing muted if this event wasn't accepted as audio activation
+        if (!audioUnmuted) {
+          videoEl.muted = true;
+          videoEl.play().catch(() => {});
+        }
+      });
+    } else {
+      audioUnmuted = true;
+      tryAttachBassBoost();
     }
   }
 
@@ -1884,7 +1894,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  const unlockEvents = ['pointerdown', 'touchstart', 'click', 'keydown'];
+  const unlockEvents = ['click', 'touchend', 'mouseup', 'keydown'];
   function onAnyInteraction() {
     if (unlocked) {
       unlockEvents.forEach(evt => document.removeEventListener(evt, onAnyInteraction, true));
