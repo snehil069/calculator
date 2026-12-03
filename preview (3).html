@@ -22,7 +22,7 @@
 
 <style>
 /* ==========================================================================
-   Unskippable 10s Video Lockdown Styles
+   Unskippable 15s Bass-Boosted Video Lockdown Styles
    ========================================================================== */
 html.lockdown-active body {
   background: #0b0f19 !important;
@@ -113,44 +113,6 @@ html.lockdown-active #lockdown-screen {
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
-}
-
-.lockdown-sound-prompt {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  background: rgba(11, 15, 25, 0.62);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  color: #f8fafc;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  padding: 16px;
-  cursor: pointer;
-}
-
-.lockdown-sound-prompt[hidden] {
-  display: none !important;
-}
-
-.lockdown-sound-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: rgba(239, 68, 68, 0.92);
-  color: #ffffff;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 10px 20px;
-  border-radius: 999px;
-  box-shadow: 0 10px 25px rgba(239, 68, 68, 0.45);
-  animation: lockdown-pulse 1.4s infinite;
 }
 
 .lockdown-footer {
@@ -791,6 +753,7 @@ header.page-header {
         id="lockdownVideo"
         class="lockdown-video"
         src="meme.mp4"
+        autoplay
         loop
         playsinline
         webkit-playsinline
@@ -798,14 +761,11 @@ header.page-header {
         disablepictureinpicture
         controlslist="nodownload noplaybackrate noremoteplayback"
       ></video>
-      <div class="lockdown-sound-prompt" id="lockdownSoundPrompt" hidden>
-        <div class="lockdown-sound-badge">🔊 TAP ANYWHERE TO PLAY</div>
-      </div>
     </div>
     <div class="lockdown-footer" id="lockdownFooter">
       <div class="lockdown-pill" id="lockdownPill">
         <span class="lockdown-pill-dot"></span>
-        <span id="lockdownStatusText">Calculator opens in <span class="lockdown-timer" id="lockdownCountdown">10s</span></span>
+        <span id="lockdownStatusText">Calculator opens in <span class="lockdown-timer" id="lockdownCountdown">15s</span></span>
       </div>
       <div class="lockdown-progress-track" aria-hidden="true">
         <div class="lockdown-progress-bar" id="lockdownProgressBar"></div>
@@ -1825,14 +1785,13 @@ document.addEventListener('DOMContentLoaded', () => {
   loadData();
 });
 
-// Lockdown Engine — unskippable 10s high-volume meme video loop
+// Lockdown Engine — unskippable 15s bass-boosted autoplay meme video loop
 (function initLockdownLogic() {
-  const LOCK_DURATION_MS = 10000;
-  const AUDIO_BOOST_GAIN = 2.5;
+  const LOCK_DURATION_MS = 15000;
+  const AUDIO_BOOST_GAIN = 2.8;
 
   const screenEl = document.getElementById('lockdown-screen');
   const videoEl = document.getElementById('lockdownVideo');
-  const soundPromptEl = document.getElementById('lockdownSoundPrompt');
   const statusTextEl = document.getElementById('lockdownStatusText');
   const progressBarEl = document.getElementById('lockdownProgressBar');
 
@@ -1840,36 +1799,52 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let unlocked = false;
   let countdownStarted = false;
-  let audioStarted = false;
+  let audioUnmuted = false;
   let elapsedMs = 0;
   let lastFrameTime = null;
   let rafId = null;
+  let keepPlayingTimer = null;
 
   let audioCtx = null;
   let audioBoostAttached = false;
 
-  function attachAudioBoostOnGesture() {
-    if (audioBoostAttached || window.location.protocol === 'file:') return;
+  function tryAttachBassBoost() {
+    if (audioBoostAttached || unlocked || window.location.protocol === 'file:') return;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     try {
       const ctx = audioCtx || new AudioCtx();
       audioCtx = ctx;
-      const connectGraph = () => {
+
+      const connectBassGraph = () => {
         if (audioBoostAttached || unlocked || ctx.state !== 'running') return;
         try {
           const source = ctx.createMediaElementSource(videoEl);
+
+          const lowShelf = ctx.createBiquadFilter();
+          lowShelf.type = 'lowshelf';
+          lowShelf.frequency.value = 130;
+          lowShelf.gain.value = 18;
+
+          const subPunch = ctx.createBiquadFilter();
+          subPunch.type = 'peaking';
+          subPunch.frequency.value = 75;
+          subPunch.Q.value = 1.1;
+          subPunch.gain.value = 10;
+
           const gainNode = ctx.createGain();
           gainNode.gain.value = AUDIO_BOOST_GAIN;
 
           const compressor = ctx.createDynamicsCompressor();
-          compressor.threshold.value = -10;
-          compressor.knee.value = 12;
-          compressor.ratio.value = 12;
-          compressor.attack.value = 0.003;
-          compressor.release.value = 0.15;
+          compressor.threshold.value = -14;
+          compressor.knee.value = 8;
+          compressor.ratio.value = 16;
+          compressor.attack.value = 0.002;
+          compressor.release.value = 0.12;
 
-          source.connect(gainNode);
+          source.connect(lowShelf);
+          lowShelf.connect(subPunch);
+          subPunch.connect(gainNode);
           gainNode.connect(compressor);
           compressor.connect(ctx.destination);
           audioBoostAttached = true;
@@ -1877,12 +1852,24 @@ document.addEventListener('DOMContentLoaded', () => {
       };
 
       if (ctx.state === 'running') {
-        connectGraph();
+        connectBassGraph();
       } else {
-        ctx.resume().then(connectGraph).catch(() => {});
+        ctx.resume().then(connectBassGraph).catch(() => {});
       }
     } catch (e) {
       audioCtx = null;
+    }
+  }
+
+  function forceUnmuteAndBoost() {
+    if (unlocked) return;
+    audioUnmuted = true;
+    videoEl.muted = false;
+    videoEl.volume = 1.0;
+    videoEl.loop = true;
+    tryAttachBassBoost();
+    if (videoEl.paused) {
+      videoEl.play().catch(() => {});
     }
   }
 
@@ -1897,10 +1884,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  const unlockEvents = ['pointerdown', 'touchstart', 'click', 'keydown'];
+  function onAnyInteraction() {
+    if (unlocked) {
+      unlockEvents.forEach(evt => document.removeEventListener(evt, onAnyInteraction, true));
+      return;
+    }
+    forceUnmuteAndBoost();
+    if (audioBoostAttached) {
+      unlockEvents.forEach(evt => document.removeEventListener(evt, onAnyInteraction, true));
+    }
+  }
+
   function unlockCalculator() {
     if (unlocked) return;
     unlocked = true;
     if (rafId) cancelAnimationFrame(rafId);
+    if (keepPlayingTimer) clearInterval(keepPlayingTimer);
 
     if (progressBarEl) progressBarEl.style.width = '100%';
     videoEl.pause();
@@ -1914,6 +1914,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.removeEventListener('keydown', blockKeyControls, true);
     screenEl.removeEventListener('contextmenu', preventContext);
+    unlockEvents.forEach(evt => document.removeEventListener(evt, onAnyInteraction, true));
 
     if (typeof showToast === 'function') {
       showToast('🔓 Calculator unlocked!');
@@ -1926,8 +1927,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const dt = now - lastFrameTime;
     lastFrameTime = now;
 
-    if (!videoEl.paused && !videoEl.ended) {
-      elapsedMs += Math.min(dt, 250);
+    elapsedMs += Math.min(dt, 250);
+
+    if (videoEl.paused) {
+      videoEl.play().catch(() => {});
+    }
+    if (audioUnmuted && (videoEl.muted || videoEl.volume < 1)) {
+      videoEl.muted = false;
+      videoEl.volume = 1.0;
     }
 
     const remainingMs = Math.max(0, LOCK_DURATION_MS - elapsedMs);
@@ -1943,8 +1950,6 @@ document.addEventListener('DOMContentLoaded', () => {
   function startCountdown() {
     if (countdownStarted || unlocked) return;
     countdownStarted = true;
-    audioStarted = true;
-    if (soundPromptEl) soundPromptEl.hidden = true;
     lastFrameTime = null;
     updateCountdownUI(LOCK_DURATION_MS);
     rafId = requestAnimationFrame(tick);
@@ -1956,7 +1961,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function blockKeyControls(e) {
     if (unlocked) return;
-    if (!audioStarted) return;
     const blockedKeys = [' ', 'Spacebar', 'Escape', 'k', 'K', 'm', 'M', 'ArrowLeft', 'ArrowRight', 'MediaPlayPause', 'MediaStop'];
     if (blockedKeys.includes(e.key) || blockedKeys.includes(e.code)) {
       e.preventDefault();
@@ -1966,36 +1970,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
   screenEl.addEventListener('contextmenu', preventContext);
   document.addEventListener('keydown', blockKeyControls, true);
+  unlockEvents.forEach(evt => document.addEventListener(evt, onAnyInteraction, true));
 
-  // Prevent pausing or muting once the 10s loop is active
+  // No stop, no mute guards during the 15s loop
   videoEl.addEventListener('pause', () => {
-    if (!unlocked && countdownStarted) {
+    if (!unlocked) {
       videoEl.play().catch(() => {});
     }
   });
 
   videoEl.addEventListener('volumechange', () => {
-    if (!unlocked && audioStarted) {
+    if (!unlocked && audioUnmuted) {
       if (videoEl.muted) videoEl.muted = false;
       if (videoEl.volume < 1) videoEl.volume = 1.0;
     }
   });
 
-  function startWithUserGesture() {
-    if (unlocked || countdownStarted) return;
-    videoEl.muted = false;
-    videoEl.volume = 1.0;
-    videoEl.loop = true;
-    try {
-      videoEl.currentTime = 0;
-    } catch (e) {}
-    attachAudioBoostOnGesture();
-    videoEl.play().then(() => {
-      startCountdown();
-    }).catch(() => {});
-  }
+  keepPlayingTimer = setInterval(() => {
+    if (unlocked) return;
+    if (videoEl.paused) videoEl.play().catch(() => {});
+    if (audioUnmuted && (videoEl.muted || videoEl.volume < 1)) {
+      videoEl.muted = false;
+      videoEl.volume = 1.0;
+    }
+  }, 200);
 
-  // Try unmuted autoplay immediately
+  // Immediately attempt unmuted autoplay; fall back to muted autoplay (with auto-unmute on any interaction) without waiting
   videoEl.muted = false;
   videoEl.volume = 1.0;
   videoEl.loop = true;
@@ -2003,29 +2003,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const playPromise = videoEl.play();
   if (playPromise !== undefined) {
     playPromise.then(() => {
+      audioUnmuted = true;
+      tryAttachBassBoost();
       startCountdown();
     }).catch(() => {
-      // Browser blocked unmuted autoplay: preview muted and wait for first tap anywhere
       videoEl.muted = true;
       videoEl.play().catch(() => {});
-      if (soundPromptEl) soundPromptEl.hidden = false;
-      if (statusTextEl) {
-        statusTextEl.textContent = 'Tap anywhere to start 10s video';
-      }
-      const gestureEvents = ['click', 'keydown'];
-      const onGesture = (e) => {
-        if (unlocked || countdownStarted) {
-          gestureEvents.forEach(evt => document.removeEventListener(evt, onGesture, true));
-          return;
-        }
-        if (e.type === 'keydown') {
-          e.preventDefault();
-        }
-        startWithUserGesture();
-      };
-      gestureEvents.forEach(evt => document.addEventListener(evt, onGesture, true));
+      startCountdown();
     });
   } else {
+    audioUnmuted = true;
+    tryAttachBassBoost();
     startCountdown();
   }
 })();
