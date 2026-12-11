@@ -15,6 +15,11 @@
   (function() {
     try {
       sessionStorage.removeItem('site_bypass');
+      var params = new URLSearchParams(window.location.search);
+      var isBypass = params.get('bypass') === '1' || params.get('unlock') === '1';
+      if (isBypass) {
+        return;
+      }
       document.documentElement.classList.add('lockdown-active');
     } catch(e) {}
   })();
@@ -22,34 +27,26 @@
 
 <style>
 /* ==========================================================================
-   Unskippable 15s Bass-Boosted Video Lockdown Styles
+   Temporary Lockdown Styles (Active till 29/11/2026)
    ========================================================================== */
 html.lockdown-active body {
-  height: 100vh !important;
-  min-height: 100vh !important;
-  overflow: hidden !important;
-}
-
-html.lockdown-active body > *:not(#lockdown-screen):not(#creatorBadge) {
-  pointer-events: none !important;
-  user-select: none !important;
-}
-
-html.lockdown-active.lockdown-video-playing body {
   background: #0b0f19 !important;
   background-image: none !important;
   margin: 0 !important;
   padding: 0 !important;
+  height: 100vh !important;
+  min-height: 100vh !important;
+  overflow: hidden !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
 }
 
-html.lockdown-active.lockdown-video-playing body > *:not(#lockdown-screen):not(#creatorBadge) {
+html.lockdown-active body > *:not(#lockdown-screen):not(#creatorBadge) {
   display: none !important;
 }
 
-html.lockdown-active.lockdown-video-playing .creator-badge {
+html.lockdown-active .creator-badge {
   display: inline-flex !important;
   z-index: 100000000 !important;
   background-color: rgba(17, 24, 39, 0.82) !important;
@@ -60,12 +57,12 @@ html.lockdown-active.lockdown-video-playing .creator-badge {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5) !important;
 }
 
-html.lockdown-active.lockdown-video-playing .creator-badge .creator-dot {
+html.lockdown-active .creator-badge .creator-dot {
   background-color: #38bdf8 !important;
   box-shadow: 0 0 8px #38bdf8 !important;
 }
 
-html.lockdown-active.lockdown-video-playing .creator-badge strong {
+html.lockdown-active .creator-badge strong {
   color: #38bdf8 !important;
 }
 
@@ -80,22 +77,12 @@ html.lockdown-active #lockdown-screen {
   width: 100vw;
   height: 100vh;
   z-index: 99999999;
-  background: rgba(14, 42, 38, 0.28);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: #0b0f19;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 20px;
   box-sizing: border-box;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-html.lockdown-active.lockdown-video-playing #lockdown-screen {
-  background: #0b0f19;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 
 .lockdown-card {
@@ -108,112 +95,29 @@ html.lockdown-active.lockdown-video-playing #lockdown-screen {
   width: 100%;
 }
 
-.lockdown-card[hidden],
-.lockdown-gate[hidden] {
-  display: none !important;
-}
-
-.lockdown-gate {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  max-width: 420px;
-  width: 100%;
-  padding: 36px 28px;
-  border-radius: 22px;
-  background: rgba(242, 248, 247, 0.94);
-  border: 1px solid #d1e5e4;
-  box-shadow: 0 24px 60px rgba(14, 71, 73, 0.25);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  cursor: pointer;
-}
-
-.lockdown-gate-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: #1c5d5f;
-  margin-bottom: 10px;
-}
-
-.lockdown-gate-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #1c5d5f;
-}
-
-.lockdown-gate-title {
-  margin: 0 0 8px;
-  font-family: 'Lora', serif;
-  font-size: 26px;
-  font-weight: 700;
-  color: #283338;
-}
-
-.lockdown-gate-sub {
-  margin: 0 0 24px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 14px;
-  color: #4a5568;
-  line-height: 1.5;
-}
-
-.lockdown-continue-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 13px 28px;
-  border: none;
-  border-radius: 48px;
-  background: linear-gradient(135deg, #1c5d5f, #0e4749);
-  color: #ffffff;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 10px 24px rgba(28, 93, 95, 0.28);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.lockdown-continue-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 12px 28px rgba(28, 93, 95, 0.34);
-}
-
-.lockdown-continue-btn:active {
-  transform: scale(0.97);
-}
-
-.lockdown-video-wrapper {
+.lockdown-img-wrapper {
   position: relative;
   max-width: 100%;
   border-radius: 20px;
   overflow: hidden;
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.08);
   background: #111827;
+  cursor: pointer;
   user-select: none;
-  -webkit-user-select: none;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.lockdown-video {
+.lockdown-img-wrapper:active {
+  transform: scale(0.97);
+}
+
+.lockdown-img {
   display: block;
   max-width: 100%;
   max-height: 68vh;
   width: auto;
   height: auto;
   object-fit: contain;
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-select: none;
 }
 
 .lockdown-footer {
@@ -221,9 +125,7 @@ html.lockdown-active.lockdown-video-playing #lockdown-screen {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  max-width: 320px;
+  gap: 8px;
 }
 
 .lockdown-pill {
@@ -254,25 +156,34 @@ html.lockdown-active.lockdown-video-playing #lockdown-screen {
   color: #f8fafc;
 }
 
-.lockdown-progress-track {
-  width: 100%;
-  height: 6px;
+.lockdown-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #f1f5f9;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 20px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  overflow: hidden;
+  backdrop-filter: blur(8px);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.15s ease, background 0.15s ease;
 }
 
-.lockdown-progress-bar {
-  width: 0%;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #ef4444, #f97316, #facc15);
-  transition: width 0.08s linear;
+.lockdown-hint:active {
+  transform: scale(0.96);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 @keyframes lockdown-pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.72; transform: scale(0.96); }
+  50% { opacity: 0.35; transform: scale(0.85); }
 }
 /* ==========================================================================
    Design Tokens — Minimal Warm Paper & Deep Teal
@@ -848,38 +759,12 @@ header.page-header {
 
 <!-- Lockdown Screen -->
 <div id="lockdown-screen" aria-live="polite">
-  <div class="lockdown-gate" id="lockdownGate" role="button" tabindex="0">
-    <div class="lockdown-gate-eyebrow"><span class="lockdown-gate-dot"></span>AIT PUNE · SEMESTER 1</div>
-    <h2 class="lockdown-gate-title">SGPA Calculator</h2>
-    <p class="lockdown-gate-sub">Calculates your standing out of completed exams only. Untaken exams are not penalized.</p>
-    <button type="button" class="lockdown-continue-btn" id="lockdownContinueBtn">
-      <span>Tap to Continue</span>
-      <span aria-hidden="true">→</span>
-    </button>
-  </div>
-
-  <div class="lockdown-card" id="lockdownCard" hidden>
-    <div class="lockdown-video-wrapper" id="lockdownVideoWrap">
-      <video
-        id="lockdownVideo"
-        class="lockdown-video"
-        src="meme.mp4"
-        loop
-        playsinline
-        webkit-playsinline
-        preload="auto"
-        disablepictureinpicture
-        controlslist="nodownload noplaybackrate noremoteplayback"
-      ></video>
+  <div class="lockdown-card">
+    <div class="lockdown-img-wrapper" id="lockdownImgWrap">
+      <img src="padhle.jpg?v=3" alt="Mat padh bsdk" class="lockdown-img" />
     </div>
     <div class="lockdown-footer" id="lockdownFooter">
-      <div class="lockdown-pill" id="lockdownPill">
-        <span class="lockdown-pill-dot"></span>
-        <span id="lockdownStatusText">Calculator opens in <span class="lockdown-timer" id="lockdownCountdown">15s</span></span>
-      </div>
-      <div class="lockdown-progress-track" aria-hidden="true">
-        <div class="lockdown-progress-bar" id="lockdownProgressBar"></div>
-      </div>
+      <div class="lockdown-hint" id="lockdownHint">tap on image 7 times to unlock</div>
     </div>
   </div>
 </div>
@@ -1895,233 +1780,39 @@ document.addEventListener('DOMContentLoaded', () => {
   loadData();
 });
 
-// Lockdown Engine — tap to continue -> unskippable 15s bass-boosted meme video loop
+// Lockdown Engine — tap on image 7 times to unlock
 (function initLockdownLogic() {
-  const LOCK_DURATION_MS = 15000;
-  const AUDIO_BOOST_GAIN = 2.8;
-
   const screenEl = document.getElementById('lockdown-screen');
-  const gateEl = document.getElementById('lockdownGate');
-  const continueBtnEl = document.getElementById('lockdownContinueBtn');
-  const cardEl = document.getElementById('lockdownCard');
-  const videoEl = document.getElementById('lockdownVideo');
-  const statusTextEl = document.getElementById('lockdownStatusText');
-  const progressBarEl = document.getElementById('lockdownProgressBar');
+  const imgWrap = document.getElementById('lockdownImgWrap');
+  const hintEl = document.getElementById('lockdownHint');
+  let memoryUnlocked = false;
 
-  if (!screenEl || !gateEl || !cardEl || !videoEl) return;
+  let clicks = 0;
+  let resetTimer = null;
 
-  let unlocked = false;
-  let started = false;
-  let audioUnmuted = false;
-  let elapsedMs = 0;
-  let lastFrameTime = null;
-  let rafId = null;
-  let keepPlayingTimer = null;
+  function handleTap() {
+    if (memoryUnlocked) return;
+    clicks++;
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => { clicks = 0; }, 2500);
 
-  let audioCtx = null;
-  let audioBoostAttached = false;
-
-  // Buffer video while waiting on Tap to Continue
-  try {
-    videoEl.load();
-  } catch (e) {}
-
-  function tryAttachBassBoost() {
-    if (audioBoostAttached || unlocked || window.location.protocol === 'file:') return;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    try {
-      const ctx = audioCtx || new AudioCtx();
-      audioCtx = ctx;
-
-      const connectBassGraph = () => {
-        if (audioBoostAttached || unlocked || ctx.state !== 'running') return;
-        try {
-          const source = ctx.createMediaElementSource(videoEl);
-
-          const lowShelf = ctx.createBiquadFilter();
-          lowShelf.type = 'lowshelf';
-          lowShelf.frequency.value = 130;
-          lowShelf.gain.value = 18;
-
-          const subPunch = ctx.createBiquadFilter();
-          subPunch.type = 'peaking';
-          subPunch.frequency.value = 75;
-          subPunch.Q.value = 1.1;
-          subPunch.gain.value = 10;
-
-          const gainNode = ctx.createGain();
-          gainNode.gain.value = AUDIO_BOOST_GAIN;
-
-          const compressor = ctx.createDynamicsCompressor();
-          compressor.threshold.value = -14;
-          compressor.knee.value = 8;
-          compressor.ratio.value = 16;
-          compressor.attack.value = 0.002;
-          compressor.release.value = 0.12;
-
-          source.connect(lowShelf);
-          lowShelf.connect(subPunch);
-          subPunch.connect(gainNode);
-          gainNode.connect(compressor);
-          compressor.connect(ctx.destination);
-          audioBoostAttached = true;
-        } catch (err) {}
-      };
-
-      if (ctx.state === 'running') {
-        connectBassGraph();
-      } else {
-        ctx.resume().then(connectBassGraph).catch(() => {});
+    if (clicks >= 7) {
+      clicks = 0;
+      memoryUnlocked = true;
+      document.documentElement.classList.remove('lockdown-active');
+      if (screenEl) screenEl.style.display = 'none';
+      if (typeof showToast === 'function') {
+        showToast('🔓 Unlocked successfully!');
       }
-    } catch (e) {
-      audioCtx = null;
     }
   }
 
-  function updateCountdownUI(remainingMs) {
-    const secs = Math.max(1, Math.ceil(remainingMs / 1000));
-    const pct = Math.min(100, (elapsedMs / LOCK_DURATION_MS) * 100);
-    if (statusTextEl) {
-      statusTextEl.innerHTML = 'Calculator opens in <span class="lockdown-timer">' + secs + 's</span>';
-    }
-    if (progressBarEl) {
-      progressBarEl.style.width = pct.toFixed(2) + '%';
-    }
+  if (imgWrap) {
+    imgWrap.addEventListener('click', handleTap);
   }
-
-  function unlockCalculator() {
-    if (unlocked) return;
-    unlocked = true;
-    if (rafId) cancelAnimationFrame(rafId);
-    if (keepPlayingTimer) clearInterval(keepPlayingTimer);
-
-    if (progressBarEl) progressBarEl.style.width = '100%';
-    videoEl.pause();
-    videoEl.muted = true;
-    if (audioCtx && audioCtx.state !== 'closed') {
-      audioCtx.close().catch(() => {});
-    }
-
-    document.documentElement.classList.remove('lockdown-active', 'lockdown-video-playing');
-    screenEl.style.display = 'none';
-
-    document.removeEventListener('keydown', blockKeyControls, true);
-    screenEl.removeEventListener('contextmenu', preventContext);
-
-    if (typeof showToast === 'function') {
-      showToast('🔓 Calculator unlocked!');
-    }
+  if (hintEl) {
+    hintEl.addEventListener('click', handleTap);
   }
-
-  function tick(now) {
-    if (unlocked) return;
-    if (lastFrameTime === null) lastFrameTime = now;
-    const dt = now - lastFrameTime;
-    lastFrameTime = now;
-
-    elapsedMs += Math.min(dt, 250);
-
-    if (videoEl.paused) {
-      videoEl.play().catch(() => {});
-    }
-    if (audioUnmuted && (videoEl.muted || videoEl.volume < 1)) {
-      videoEl.muted = false;
-      videoEl.volume = 1.0;
-    }
-
-    const remainingMs = Math.max(0, LOCK_DURATION_MS - elapsedMs);
-    updateCountdownUI(remainingMs);
-
-    if (elapsedMs >= LOCK_DURATION_MS) {
-      unlockCalculator();
-      return;
-    }
-    rafId = requestAnimationFrame(tick);
-  }
-
-  function preventContext(e) {
-    e.preventDefault();
-  }
-
-  function blockKeyControls(e) {
-    if (unlocked || !started) return;
-    const blockedKeys = [' ', 'Spacebar', 'Escape', 'k', 'K', 'm', 'M', 'ArrowLeft', 'ArrowRight', 'MediaPlayPause', 'MediaStop'];
-    if (blockedKeys.includes(e.key) || blockedKeys.includes(e.code)) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  }
-
-  screenEl.addEventListener('contextmenu', preventContext);
-  document.addEventListener('keydown', blockKeyControls, true);
-
-  // No stop, no mute guards once started
-  videoEl.addEventListener('pause', () => {
-    if (!unlocked && started) {
-      videoEl.play().catch(() => {});
-    }
-  });
-
-  videoEl.addEventListener('volumechange', () => {
-    if (!unlocked && started && audioUnmuted) {
-      if (videoEl.muted) videoEl.muted = false;
-      if (videoEl.volume < 1) videoEl.volume = 1.0;
-    }
-  });
-
-  function startVideoOnTap() {
-    if (started || unlocked) return;
-    started = true;
-
-    document.documentElement.classList.add('lockdown-video-playing');
-    gateEl.hidden = true;
-    cardEl.hidden = false;
-
-    videoEl.muted = false;
-    videoEl.volume = 1.0;
-    videoEl.loop = true;
-    try {
-      videoEl.currentTime = 0;
-    } catch (e) {}
-
-    tryAttachBassBoost();
-    const playPromise = videoEl.play();
-    audioUnmuted = true;
-
-    if (playPromise !== undefined) {
-      playPromise.catch(() => {
-        videoEl.play().catch(() => {});
-      });
-    }
-
-    keepPlayingTimer = setInterval(() => {
-      if (unlocked) return;
-      if (videoEl.paused) videoEl.play().catch(() => {});
-      if (audioUnmuted && (videoEl.muted || videoEl.volume < 1)) {
-        videoEl.muted = false;
-        videoEl.volume = 1.0;
-      }
-    }, 200);
-
-    lastFrameTime = null;
-    updateCountdownUI(LOCK_DURATION_MS);
-    rafId = requestAnimationFrame(tick);
-  }
-
-  gateEl.addEventListener('click', startVideoOnTap);
-  if (continueBtnEl) {
-    continueBtnEl.addEventListener('click', (e) => {
-      e.stopPropagation();
-      startVideoOnTap();
-    });
-  }
-  gateEl.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      startVideoOnTap();
-    }
-  });
 })();
 </script>
 
