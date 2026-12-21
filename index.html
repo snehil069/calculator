@@ -620,7 +620,7 @@ header.page-header {
       <div class="metric-item">
         <span class="metric-label">Assessment Progress</span>
         <span class="metric-value" id="activeCoursesDisplay">0 / 7 Courses</span>
-        <span class="metric-sub" id="fieldsDoneSub">0 of 27 fields logged</span>
+        <span class="metric-sub" id="fieldsDoneSub">0 of 32 fields logged</span>
       </div>
     </div>
   </div>
@@ -873,13 +873,7 @@ header.page-header {
     <div class="subject-card" data-code="dti" data-type="two" data-credits="2">
       <div class="subject-header-row">
         <div class="subject-title-area">
-          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <h3>DTI (Design Thinking & Innovation)</h3>
-            <div class="mode-toggle-group" style="padding:2px;">
-              <button type="button" class="btn-toggle active" id="btnDtiCompA" onclick="setDtiPattern('compa')" title="Comp A Pattern: CIE 1 (25) + CIE 2 (25) + Practical (25)">Comp A (25+25+25)</button>
-              <button type="button" class="btn-toggle" id="btnDtiCompB" onclick="setDtiPattern('compb')" title="Comp B Pattern: PPT 1 (10) + PPT 2 (10) + Quiz (10) + Project (20) + Practical (25)">Comp B (10+10+10+20+25)</button>
-            </div>
-          </div>
+          <h3>DTI (Design Thinking & Innovation)</h3>
           <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
             <span class="credit-tag">2 Credits · 75 Marks</span>
             <span class="grade-pill" id="dti-grade-pill">Grade: -- · -- GP</span>
@@ -891,24 +885,8 @@ header.page-header {
         </div>
       </div>
 
-      <!-- Comp A Pattern (CIE 1: 25, CIE 2: 25, Practical: 25 = 75 Marks) -->
-      <div class="inputs-grid" id="dti-grid-compa">
-        <div class="input-box-wrapper">
-          <label><span>CIE 1</span><span class="max-label">25</span></label>
-          <input type="number" min="0" max="25" placeholder="0" class="m-input cie1" data-max="25" id="dti-ca-cie1">
-        </div>
-        <div class="input-box-wrapper">
-          <label><span>CIE 2</span><span class="max-label">25</span></label>
-          <input type="number" min="0" max="25" placeholder="0" class="m-input cie2" data-max="25" id="dti-ca-cie2">
-        </div>
-        <div class="input-box-wrapper">
-          <label><span>Practical</span><span class="max-label">25</span></label>
-          <input type="number" min="0" max="25" placeholder="0" class="m-input practical" data-max="25" id="dti-ca-practical" data-group="practical">
-        </div>
-      </div>
-
-      <!-- Comp B Pattern (PPT 1: 10, PPT 2: 10, Quiz: 10, Project: 20, Practical: 25 = 75 Marks) -->
-      <div class="inputs-grid" id="dti-grid-compb" style="display:none;">
+      <!-- PPT 1: 10, PPT 2: 10, Quiz: 10, Project: 20, Practical: 25 = 75 Marks -->
+      <div class="inputs-grid" id="dti-grid-compb">
         <div class="input-box-wrapper">
           <label><span>PPT 1</span><span class="max-label">10</span></label>
           <input type="number" min="0" max="10" placeholder="0" class="m-input ppt1" data-max="10" id="dti-cb-ppt1">
@@ -934,7 +912,7 @@ header.page-header {
       <div class="subject-footer-breakdown">
         <span>Evaluation: <strong id="dti-sub-score">0 / 75 marks</strong></span>
         <span>·</span>
-        <span>Status: <strong id="dti-fields-sub">0 / 3 logged</strong></span>
+        <span>Status: <strong id="dti-fields-sub">0 / 5 logged</strong></span>
       </div>
     </div>
 
@@ -999,7 +977,7 @@ header.page-header {
         <tr><td>Applied Science (Chemistry)</td><td>4</td><td>Theory 100 (CIE-1:20, CIE-2:20, CIE-3:10, EndSem:50) + Practical 25</td><td>125</td></tr>
         <tr><td>BMAC</td><td>4</td><td>Theory 100 (CIE-1:20, CIE-2:20, CIE-3:10, EndSem:50) + Practical 25</td><td>125</td></tr>
         <tr><td>IKS</td><td>2</td><td>Continuous Assessment (CIE-1:20, CIE-2:20, CIE-3:10)</td><td>50</td></tr>
-        <tr><td>DTI</td><td>2</td><td>Comp A: CIE 1 (25) + CIE 2 (25) + Practical (25)<br>Comp B: PPT 1 (10) + PPT 2 (10) + Quiz (10) + Project (20) + Practical (25)</td><td>75</td></tr>
+        <tr><td>DTI</td><td>2</td><td>PPT 1 (10) + PPT 2 (10) + Quiz (10) + Project (20) + Practical (25)</td><td>75</td></tr>
         <tr><td>CHSV</td><td>2</td><td>Continuous Assessment (CIE-1:20, CIE-2:20, CIE-3:10) + Homework (25)</td><td>75</td></tr>
         <tr style="font-weight:600; background-color:var(--color-paper-white);">
           <td>Total (7 Courses)</td><td>22 Credits</td><td>Theory 550 + Practical/Homework 150</td><td>700 Marks</td>
@@ -1052,9 +1030,6 @@ header.page-header {
 // Calculation Mode: 'split' = 3 Theory + 1 Practical Weighting (Official), 'combined' = Combined 125M Unified
 let calculationMode = 'split';
 
-// DTI Evaluation Pattern: 'compa' = CIE 1 (25) + CIE 2 (25) + Practical (25); 'compb' = PPT 1 (10) + PPT 2 (10) + Quiz (10) + Project (20) + Practical (25)
-let dtiPattern = 'compa';
-
 function setCalculationMode(mode) {
   calculationMode = mode;
   const btnSplit = document.getElementById('btnModeSplit');
@@ -1064,36 +1039,6 @@ function setCalculationMode(mode) {
   localStorage.setItem('ait_calc_mode', mode);
   calculate();
   showToast(mode === 'split' ? 'Mode: 3 Theory + 1 Practical Component Weighting' : 'Mode: Combined 125 Marks Unified');
-}
-
-function setDtiPattern(pattern, shouldSave = true) {
-  dtiPattern = pattern;
-  const btnA = document.getElementById('btnDtiCompA');
-  const btnB = document.getElementById('btnDtiCompB');
-  const gridA = document.getElementById('dti-grid-compa');
-  const gridB = document.getElementById('dti-grid-compb');
-
-  if (btnA) btnA.classList.toggle('active', pattern === 'compa');
-  if (btnB) btnB.classList.toggle('active', pattern === 'compb');
-
-  if (gridA && gridB) {
-    if (pattern === 'compa') {
-      gridA.style.display = 'grid';
-      gridB.style.display = 'none';
-    } else {
-      gridA.style.display = 'none';
-      gridB.style.display = 'grid';
-    }
-  }
-
-  if (shouldSave) {
-    localStorage.setItem('ait_dti_pattern', pattern);
-    triggerSave();
-    showToast(pattern === 'compa'
-      ? 'DTI: Comp A Pattern (CIE 1: 25, CIE 2: 25, Practical: 25)'
-      : 'DTI: Comp B Pattern (PPT 1 & 2: 10, Quiz: 10, Project: 20, Practical: 25)');
-  }
-  calculate();
 }
 
 // Official AIT Pune Autonomous Table 2 (2025–26 Onwards)
@@ -1149,15 +1094,7 @@ function calculate() {
     const type = card.dataset.type; // 'four' or 'two'
     const courseCredits = parseFloat(card.dataset.credits) || (type === 'four' ? 4 : 2);
     
-    let inputs;
-    if (code === 'dti') {
-      const activeGrid = (dtiPattern === 'compa')
-        ? card.querySelector('#dti-grid-compa')
-        : card.querySelector('#dti-grid-compb');
-      inputs = activeGrid ? Array.from(activeGrid.querySelectorAll('.m-input')) : [];
-    } else {
-      inputs = Array.from(card.querySelectorAll('.m-input'));
-    }
+    const inputs = Array.from(card.querySelectorAll('.m-input'));
 
     totalRequiredFields += inputs.length;
 
@@ -1471,7 +1408,6 @@ function saveData() {
     const key = input.id || `m_${idx}`;
     if (input.value.trim() !== '') data[key] = input.value;
   });
-  data['_ait_dti_pattern'] = dtiPattern;
   data['_ait_calc_mode'] = calculationMode;
   try {
     localStorage.setItem('ait_marks_clean', JSON.stringify(data));
@@ -1479,13 +1415,6 @@ function saveData() {
 }
 
 function loadData() {
-  const savedPattern = localStorage.getItem('ait_dti_pattern');
-  if (savedPattern === 'compa' || savedPattern === 'compb') {
-    setDtiPattern(savedPattern, false);
-  } else {
-    setDtiPattern('compa', false);
-  }
-
   const savedMode = localStorage.getItem('ait_calc_mode');
   if (savedMode === 'combined' || savedMode === 'split') {
     calculationMode = savedMode;
@@ -1502,9 +1431,6 @@ function loadData() {
   }
   try {
     const data = JSON.parse(saved);
-    if (data['_ait_dti_pattern']) {
-      setDtiPattern(data['_ait_dti_pattern'], false);
-    }
     const inputs = document.querySelectorAll('.m-input');
     inputs.forEach((input, idx) => {
       const key = input.id || `m_${idx}`;
@@ -1545,9 +1471,7 @@ function fillSample() {
     'bmac-ci1': '15', 'bmac-ci2': '15', 'bmac-ci3': '7', 'bmac-endsem': '37', 'bmac-practical': '19',
     // IKS (2 Credits)
     'iks-ci1': '18', 'iks-ci2': '19', 'iks-ci3': '9',
-    // DTI Comp A (2 Credits) -> 22+22+22 = 66/75 (88% -> 9 GP, 18 CP)
-    'dti-ca-cie1': '22', 'dti-ca-cie2': '22', 'dti-ca-practical': '22',
-    // DTI Comp B (2 Credits) -> 9+9+8+18+22 = 66/75 (88% -> 9 GP, 18 CP)
+    // DTI (2 Credits) -> 9+9+8+18+22 = 66/75 (88% -> 9 GP, 18 CP)
     'dti-cb-ppt1': '9', 'dti-cb-ppt2': '9', 'dti-cb-quiz': '8', 'dti-cb-project': '18', 'dti-cb-practical': '22',
     // CHSV (2 Credits) -> 17+16+8+22 = 63/75 (84% -> 9 GP, 18 CP)
     'chsv-ci1': '17', 'chsv-ci2': '16', 'chsv-ci3': '8', 'chsv-homework': '22'
