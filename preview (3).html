@@ -1780,7 +1780,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadData();
 });
 
-// Lockdown Engine — tap on image 7 times and enter password to unlock
+// Lockdown Engine — tap on image 7 times to unlock
 (function initLockdownLogic() {
   const screenEl = document.getElementById('lockdown-screen');
   const imgWrap = document.getElementById('lockdownImgWrap');
@@ -1790,11 +1790,6 @@ document.addEventListener('DOMContentLoaded', () => {
   let clicks = 0;
   let resetTimer = null;
 
-  function isPasswordValid(input) {
-    if (!input) return false;
-    return input.trim().toLowerCase() === 'siddharth';
-  }
-
   function handleTap() {
     if (memoryUnlocked) return;
     clicks++;
@@ -1803,19 +1798,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (clicks >= 7) {
       clicks = 0;
-      setTimeout(() => {
-        const pwd = prompt('Enter password to unlock:');
-        if (isPasswordValid(pwd)) {
-          memoryUnlocked = true;
-          document.documentElement.classList.remove('lockdown-active');
-          if (screenEl) screenEl.style.display = 'none';
-          if (typeof showToast === 'function') {
-            showToast('🔓 Unlocked successfully!');
-          }
-        } else if (pwd !== null) {
-          alert('Incorrect password! Try again.');
-        }
-      }, 50);
+      memoryUnlocked = true;
+      document.documentElement.classList.remove('lockdown-active');
+      if (screenEl) screenEl.style.display = 'none';
+      if (typeof showToast === 'function') {
+        showToast('🔓 Unlocked successfully!');
+      }
     }
   }
 
